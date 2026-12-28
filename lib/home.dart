@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:todo_project/storage.dart';
 import 'package:todo_project/task.dart';
 import 'package:todo_project/todoitem.dart';
 
@@ -10,14 +11,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 List<Gorev> Todo = [
-  Gorev(baslik: "ders çalış", kategori: Kategori.ders),
+  Gorev(baslik: "finallere çalış", kategori: Kategori.ders),
   Gorev(baslik: "koşu yap", kategori: Kategori.spor),
-  Gorev(baslik: "şunu bunu yap"),
+  Gorev(baslik: "kitap oku"),
 ];
 List<Gorev> Complated = [
-  Gorev(baslik: "ders çalış", kategori: Kategori.ders),
+  Gorev(baslik: " ders çalış", kategori: Kategori.ders),
   Gorev(baslik: "koşu yap", kategori: Kategori.spor),
-  Gorev(baslik: "şunu bunu yap"),
+  Gorev(baslik: "görev tamamla"),
 ];
 
 const List<String> _aylar = [
@@ -26,9 +27,37 @@ const List<String> _aylar = [
 ];
 
 class _HomeScreenState extends State<HomeScreen> {
+  bool _yukleniyor = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _yukle();
+  }
+
+  // Kayıtlı görevler varsa örnek listelerin yerine onları koyar.
+  Future<void> _yukle() async {
+    try {
+      final kayit = await gorevleriYukle();
+      if (kayit != null) {
+        Todo = kayit.yapilacak;
+        Complated = kayit.biten;
+      }
+    } catch (e) {
+      debugPrint("Görevler yüklenemedi: $e");
+    }
+    if (mounted) setState(() => _yukleniyor = false);
+  }
+
+  // Ekranı günceller ve son hali cihaza yazar.
+  void _guncelle(VoidCallback degisiklik) {
+    setState(degisiklik);
+    gorevleriKaydet(Todo, Complated);
+  }
+
   // İşaretlenen görevi iki liste arasında taşır.
   void _durumDegistir(Gorev gorev, bool tamamlandi) {
-    setState(() {
+    _guncelle(() {
       if (tamamlandi) {
         Todo.remove(gorev);
         Complated.add(gorev);
@@ -41,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _sil(List<Gorev> liste, Gorev gorev) {
     final int sira = liste.indexOf(gorev);
-    setState(() => liste.removeAt(sira));
+    _guncelle(() => liste.removeAt(sira));
 
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
@@ -52,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
         showCloseIcon: true,
         action: SnackBarAction(
           label: "Geri al",
-          onPressed: () => setState(
+          onPressed: () => _guncelle(
             () => liste.insert(sira > liste.length ? liste.length : sira, gorev),
           ),
         ),
@@ -65,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (context) => const AddNewTaskScreen()),
     );
     if (yeni != null && mounted) {
-      setState(() => Todo.add(yeni));
+      _guncelle(() => Todo.add(yeni));
     }
   }
 
@@ -173,6 +202,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_yukleniyor) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     final double deviceheight = MediaQuery.of(context).size.height;
 
     return Scaffold(

@@ -24,6 +24,28 @@ class Gorev {
   final DateTime? tarih;
   final TimeOfDay? saat;
   final String not;
+
+  // Cihaza yazmak için metne çevrilebilir hale getirir.
+  Map<String, dynamic> toJson() => {
+        "baslik": baslik,
+        "kategori": kategori.name,
+        "tarih": tarih?.toIso8601String(),
+        "saat": saat == null ? null : saat!.hour * 60 + saat!.minute,
+        "not": not,
+      };
+
+  factory Gorev.fromJson(Map<String, dynamic> json) {
+    final int? dakika = json["saat"];
+    return Gorev(
+      baslik: json["baslik"],
+      kategori: Kategori.values.byName(json["kategori"]),
+      tarih: json["tarih"] == null ? null : DateTime.parse(json["tarih"]),
+      saat: dakika == null
+          ? null
+          : TimeOfDay(hour: dakika ~/ 60, minute: dakika % 60),
+      not: json["not"],
+    );
+  }
 }
 
 String tarihYaz(DateTime t) =>
